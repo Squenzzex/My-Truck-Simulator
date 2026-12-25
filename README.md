@@ -1,13 +1,24 @@
-# My Truck Simulator / ROADLIFE
+# My Truck Simulator
 
 Godot 4.x prototype: a stylized low-poly mix of Euro Truck Simulator and My Summer Car. Windows 11 is the first target.
 
-## Open the project
+## Install and open
 
-1. Download the repository with **Code → Download ZIP**, or clone it with Git.
-2. Install Godot 4.x Standard: https://godotengine.org/download/windows/
-3. In Godot Project Manager choose **Import** and select `ROADLIFE/project.godot`.
-4. Run with F6/F5. You can also launch `ROADLIFE/ЗАПУСК.bat` if Godot is on PATH.
+1. Download the repository with **Code → Download ZIP**.
+2. Extract the archive to a permanent folder.
+3. Install Godot 4.x Standard: https://godotengine.org/download/windows/
+4. In Godot Project Manager choose **Import** and select `ROADLIFE/project.godot`.
+5. Run with F6/F5. You can also launch `ROADLIFE/ЗАПУСК.bat` if Godot is on PATH.
+
+## Update the game
+
+After the first installation, do not download and extract a new ZIP for every update.
+
+1. Close the game and Godot Editor.
+2. Run `UPDATE.bat` from the main project folder.
+3. Wait for the updater to finish. It downloads the latest `ROADLIFE` folder from the GitHub main branch and replaces the old project files.
+
+The updater temporarily keeps a backup during replacement and restores it if copying fails. Godot's standard `user://` save data is stored outside the project folder and is not changed.
 
 ## Current prototype
 
@@ -22,4 +33,4 @@ Godot 4.x prototype: a stylized low-poly mix of Euro Truck Simulator and My Summ
 
 Early prototype, not a finished game. The trailer hitch is still an approximation; suspension and wheel rotation are not implemented. Runtime validation in Godot is still required; Godot is not installed in the development environment.
 
-See `ROADLIFE/PROJECT_HANDOFF_RU.md` and `ROADLIFE/CHANGELOG_0.3_RU.md` for the Russian handoff and development notes.
+See `ROADLIFE/PROJECT_HANDOFF_RU.md` and `ROADLIFE/CHANGELOG_0.3_RU.md` for Russian development notes.
