@@ -21,7 +21,7 @@ func _ready() -> void:
 	truck = _make_vehicle("Truck", Vector3(0, 0.12, -5), true, Color(0.72, 0.16, 0.12))
 	car = _make_vehicle("Panamera", Vector3(22, 0.12, -5), false, Color(0.10, 0.22, 0.38))
 	car.visible = false
-	car.get_node("CollisionShape3D").disabled = true
+	(car.get_node("CollisionShape3D") as CollisionShape3D).disabled = true
 	trailer = _make_trailer()
 	active_vehicle = truck
 	_build_camera()
@@ -83,10 +83,10 @@ func _switch_vehicle() -> void:
 	active_vehicle = car if use_car else truck
 	truck.visible = not use_car
 	car.visible = use_car
-	truck.get_node("CollisionShape3D").set_deferred("disabled", use_car)
-	car.get_node("CollisionShape3D").set_deferred("disabled", not use_car)
+	(truck.get_node("CollisionShape3D") as CollisionShape3D).set_deferred("disabled", use_car)
+	(car.get_node("CollisionShape3D") as CollisionShape3D).set_deferred("disabled", not use_car)
 	trailer.visible = not use_car
-	trailer.get_node("CollisionShape3D").set_deferred("disabled", use_car)
+	(trailer.get_node("CollisionShape3D") as CollisionShape3D).set_deferred("disabled", use_car)
 	_show_event("Транспорт: " + ("Panamera" if use_car else "Грузовик с прицепом"))
 
 func _interact() -> void:
