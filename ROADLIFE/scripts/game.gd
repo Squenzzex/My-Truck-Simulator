@@ -17,6 +17,9 @@ var money_label: Label
 var truck_wheels: Array[MeshInstance3D] = []
 var car_wheels: Array[MeshInstance3D] = []
 var trailer_wheels: Array[MeshInstance3D] = []
+var truck_animator: AnimationPlayer
+var car_animator: AnimationPlayer
+var trailer_animator: AnimationPlayer
 
 func _ready() -> void:
 	_build_environment()
@@ -83,10 +86,10 @@ func _drive(vehicle: CharacterBody3D, delta: float, max_speed: float, accelerati
 		vehicle.global_position.y = 0.12
 
 
-func _animate_vehicle_wheels(vehicle: CharacterBody3D, speed: float, delta: float) -> void:
-	var wheels := truck_wheels if vehicle == truck else car_wheels
-	var radius := 0.53 if vehicle == truck else 0.40
-	_animate_wheel_set(wheels, speed, radius, delta)
+func _animate_vehicle_wheels(vehicle: CharacterBody3D, speed: float, _delta: float) -> void:
+	var animator := truck_animator if vehicle == truck else car_animator
+	if is_instance_valid(animator):
+		animator.speed_scale = clampf(absf(speed) / 8.0, 0.0, 3.0) * (-1.0 if speed < 0.0 else 1.0)
 
 func _animate_wheel_set(wheels: Array[MeshInstance3D], speed: float, radius: float, delta: float) -> void:
 	var spin := -speed / maxf(radius, 0.01) * delta
@@ -138,7 +141,8 @@ func _update_trailer(delta: float) -> void:
 	trailer.velocity.y = 0.0
 	trailer.move_and_slide()
 	var trailer_speed := trailer.velocity.dot(-trailer.global_basis.z)
-	_animate_wheel_set(trailer_wheels, trailer_speed, 0.45, delta)
+	if is_instance_valid(trailer_animator):
+		trailer_animator.speed_scale = clampf(absf(trailer_speed) / 8.0, 0.0, 3.0) * (-1.0 if trailer_speed < 0.0 else 1.0)
 	var to_hitch := hitch - trailer.global_position
 	if to_hitch.length() > 0.2:
 		var yaw := atan2(-to_hitch.x, -to_hitch.z)
@@ -185,7 +189,7 @@ func _build_map() -> void:
 	_marker(Vector3(0, 0.15, -22), Color(0.15, 0.85, 0.55))
 	_marker(Vector3(0, 0.15, 105), Color(0.25, 0.65, 1.0))
 
-func _make_vehicle(vehicle_name: String, pos: Vector3, is_truck: bool, paint: Color) -> CharacterBody3D:
+func _make_vehicle(vehicle_name: String, pos: Vector3, is_truck: bool, _paint: Color) -> CharacterBody3D:
 	var body := CharacterBody3D.new()
 	body.name = vehicle_name
 	body.position = pos
@@ -193,52 +197,28 @@ func _make_vehicle(vehicle_name: String, pos: Vector3, is_truck: bool, paint: Co
 	var collision := CollisionShape3D.new()
 	collision.name = "VehicleCollision"
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.45, 2.25, 6.2) if is_truck else Vector3(2.15, 1.35, 4.9)
+	shape.size = Vector3(2.46, 2.26, 5.81) if is_truck else Vector3(2.16, 1.49, 4.94)
 	collision.shape = shape
-	collision.position.y = 1.12 if is_truck else 0.68
+	collision.position.y = shape.size.y * 0.5
 	body.add_child(collision)
+	var model_path := "res://assets/vehicles/truck.glb" if is_truck else "res://assets/vehicles/sedan.glb"
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_error("3D model missing: " + model_path + ". Run INSTALL_3D_ASSETS.bat in the repository root.")
+		return body
+	var visual := packed.instantiate() as Node3D
+	visual.name = "VehicleVisual"
+	visual.rotation.y = PI
+	visual.scale = Vector3(0.82, 0.82, 0.92) if is_truck else Vector3(0.95, 0.95, 0.95)
+	body.add_child(visual)
+	var animator := visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if animator != null and animator.has_animation("wheel-roll"):
+		animator.play("wheel-roll")
+		animator.speed_scale = 0.0
 	if is_truck:
-		_box(body, Vector3(0, 1.45, 0.25), Vector3(2.35, 1.75, 2.55), paint, "Cab")
-		_box(body, Vector3(0, 2.36, 0.28), Vector3(2.22, 0.16, 2.48), paint.darkened(0.12), "Roof")
-		_box(body, Vector3(0, 1.0, -2.05), Vector3(2.3, 0.72, 1.85), paint, "Hood")
-		_box(body, Vector3(0, 1.05, -2.99), Vector3(2.15, 0.48, 0.12), Color(0.08, 0.09, 0.10), "Grille")
-		_box(body, Vector3(0, 0.66, -3.02), Vector3(2.42, 0.22, 0.22), Color(0.62, 0.64, 0.64), "Bumper")
-		_box(body, Vector3(-0.77, 1.32, -3.07), Vector3(0.42, 0.22, 0.08), Color(1.0, 0.86, 0.58), "Left lamp")
-		_box(body, Vector3(0.77, 1.32, -3.07), Vector3(0.42, 0.22, 0.08), Color(1.0, 0.86, 0.58), "Right lamp")
-		var glass := _box(body, Vector3(0, 1.66, -1.06), Vector3(2.12, 1.0, 0.06), Color(0.1, 0.17, 0.21), "Windshield")
-		glass.material_override = _glass()
-		_box(body, Vector3(0, 0.95, 0.18), Vector3(1.92, 0.18, 1.05), Color(0.09, 0.10, 0.11), "Dashboard")
-		_box(body, Vector3(-0.48, 0.77, 0.95), Vector3(0.62, 0.82, 0.62), Color(0.16, 0.17, 0.17), "Driver seat")
-		_box(body, Vector3(0.48, 0.77, 0.95), Vector3(0.62, 0.82, 0.62), Color(0.16, 0.17, 0.17), "Passenger seat")
-		_box(body, Vector3(-1.18, 0.58, 0.35), Vector3(0.22, 0.34, 1.25), Color(0.16, 0.17, 0.18), "Fuel tank")
+		truck_animator = animator
 	else:
-		_box(body, Vector3(0, 0.62, 0), Vector3(2.04, 0.58, 4.72), paint, "Lower body")
-		_box(body, Vector3(0, 0.83, -0.15), Vector3(1.92, 0.36, 3.72), paint.lightened(0.04), "Shoulder line")
-		_box(body, Vector3(0, 1.13, 0.20), Vector3(1.72, 0.64, 2.35), paint.darkened(0.08), "Cabin")
-		var windscreen := _box(body, Vector3(0, 1.16, -0.94), Vector3(1.62, 0.48, 0.06), Color(0.1, 0.17, 0.21), "Windscreen")
-		windscreen.material_override = _glass()
-		var rear_glass := _box(body, Vector3(0, 1.19, 1.38), Vector3(1.56, 0.40, 0.06), Color(0.1, 0.17, 0.21), "Rear glass")
-		rear_glass.material_override = _glass()
-		_box(body, Vector3(0, 0.48, -2.39), Vector3(1.95, 0.18, 0.12), Color(0.12, 0.13, 0.14), "Front splitter")
-		_box(body, Vector3(0, 0.86, 2.405), Vector3(1.55, 0.055, 0.055), Color(0.82, 0.045, 0.035), "Rear light")
-		_box(body, Vector3(0, 0.96, 0.18), Vector3(1.6, 0.14, 0.82), Color(0.10, 0.10, 0.11), "Dashboard")
-		_box(body, Vector3(-0.42, 0.72, 0.65), Vector3(0.55, 0.70, 0.55), Color(0.12, 0.12, 0.13), "Driver seat")
-		_box(body, Vector3(0.42, 0.72, 0.65), Vector3(0.55, 0.70, 0.55), Color(0.12, 0.12, 0.13), "Passenger seat")
-	var axle_positions := [-2.0, 1.25, 2.45] if is_truck else [-1.55, 1.55]
-	for z in axle_positions:
-		for side in [-1.0, 1.0]:
-			var radius := 0.53 if is_truck else 0.40
-			var wheel := _cylinder(Color(0.035, 0.04, 0.045), radius, 0.34 if is_truck else 0.27)
-			wheel.position = Vector3(side * (1.25 if is_truck else 1.02), radius, z)
-			wheel.rotation_degrees.z = 90
-			wheel.name = "Wheel_%s_%s" % [str(z), str(side)]
-			body.add_child(wheel)
-			(truck_wheels if is_truck else car_wheels).append(wheel)
-			var hub := _cylinder(Color(0.58, 0.60, 0.62), radius * 0.48, 0.36 if is_truck else 0.29)
-			hub.position = wheel.position
-			hub.rotation_degrees.z = 90
-			body.add_child(hub)
-			(truck_wheels if is_truck else car_wheels).append(hub)
+		car_animator = animator
 	return body
 
 func _make_trailer() -> CharacterBody3D:
@@ -251,20 +231,22 @@ func _make_trailer() -> CharacterBody3D:
 	var collision := CollisionShape3D.new()
 	collision.name = "TrailerCollision"
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.55, 3.5, 9.3)
+	shape.size = Vector3(2.55, 3.9, 13.75)
 	collision.shape = shape
-	collision.position.y = 1.75
+	collision.position.y = 1.95
 	root.add_child(collision)
-	_box(root, Vector3(0, 1.82, 0), Vector3(2.5, 3.35, 9.0), Color(0.78, 0.79, 0.75), "Trailer body")
-	_box(root, Vector3(0, 3.53, 0), Vector3(2.58, 0.14, 9.08), Color(0.63, 0.66, 0.65), "Trailer roof")
-	_box(root, Vector3(0, 1.80, 4.53), Vector3(2.42, 3.1, 0.10), Color(0.70, 0.72, 0.70), "Rear doors")
-	for side in [-1.0, 1.0]:
-		for z in [-3.2, -2.2, 2.2, 3.2]:
-			var wheel := _cylinder(Color(0.035, 0.04, 0.045), 0.45, 0.28)
-			wheel.position = Vector3(side * 1.30, 0.48, z)
-			wheel.rotation_degrees.z = 90
-			root.add_child(wheel)
-			trailer_wheels.append(wheel)
+	var packed := load("res://assets/vehicles/trailer.glb") as PackedScene
+	if packed == null:
+		push_error("3D trailer model missing. Run INSTALL_3D_ASSETS.bat in the repository root.")
+		return root
+	var visual := packed.instantiate() as Node3D
+	visual.name = "TrailerVisual"
+	visual.rotation.y = PI
+	root.add_child(visual)
+	trailer_animator = visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if trailer_animator != null and trailer_animator.has_animation("wheel-roll"):
+		trailer_animator.play("wheel-roll")
+		trailer_animator.speed_scale = 0.0
 	return root
 
 func _build_camera() -> void:
