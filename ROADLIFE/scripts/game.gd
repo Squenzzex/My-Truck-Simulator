@@ -167,66 +167,109 @@ func _build_environment() -> void:
 	add_child(sun)
 
 func _build_map() -> void:
-	_box(self, Vector3(0, -0.6, 25), Vector3(240, 1, 300), Color(0.30, 0.43, 0.29), "Terrain")
-	_box(self, Vector3(0, -0.03, 35), Vector3(12, 0.12, 270), Color(0.17, 0.18, 0.19), "Main road")
-	_box(self, Vector3(-44, -0.02, 10), Vector3(70, 0.14, 12), Color(0.19, 0.20, 0.21), "Fuel road")
-	_box(self, Vector3(35, -0.02, -20), Vector3(65, 0.14, 13), Color(0.19, 0.20, 0.21), "Town road")
+	# All visible world geometry is imported GLB artwork. Collision shapes remain invisible physics only.
+	var grass_path := "res://assets/world/grass.glb"
+	for x in range(-114, 115, 12):
+		for z in range(-144, 145, 12):
+			_spawn_model(grass_path, Vector3(x, -0.08, z), Vector3(6, 1, 6))
+
+	var road_path := "res://assets/world/road.glb"
 	for z in range(-90, 171, 12):
-		_box(self, Vector3(0, 0.045, z), Vector3(0.16, 0.02, 5), Color(0.88, 0.82, 0.58), "Road marking")
-	_building(Vector3(0, 0, -40), Vector3(30, 9, 24), Color(0.55, 0.43, 0.31), "ГРУЗОВАЯ БАЗА")
-	_building(Vector3(0, 0, 126), Vector3(36, 11, 28), Color(0.48, 0.51, 0.53), "СКЛАД")
-	_building(Vector3(-53, 0, 7), Vector3(15, 6, 12), Color(0.75, 0.67, 0.43), "АЗС")
+		_spawn_model(road_path, Vector3(0, 0, z), Vector3(6, 1, 6))
+	for x in range(-80, -7, 12):
+		_spawn_model(road_path, Vector3(x, 0, 10), Vector3(6, 1, 6), PI * 0.5)
+	for x in range(0, 73, 12):
+		_spawn_model(road_path, Vector3(x, 0, -20), Vector3(6, 1, 6), PI * 0.5)
+
+	_spawn_model("res://assets/world/warehouse.glb", Vector3(0, 0, -40), Vector3(12, 12, 12))
+	_spawn_model("res://assets/world/warehouse.glb", Vector3(0, 0, 126), Vector3(14, 12, 14))
+	_spawn_model("res://assets/world/fuel_station.glb", Vector3(-53, 0, 7), Vector3(7.5, 7.5, 7.5))
+
+	var house_paths := [
+		"res://assets/world/house_a.glb",
+		"res://assets/world/house_b.glb",
+		"res://assets/world/house_c.glb"
+	]
 	for i in range(8):
 		var z := -60.0 + i * 27.0
-		_building(Vector3(34, 0, z), Vector3(13, 5.5, 15), Color(0.68, 0.52, 0.39), "Дом")
-		_building(Vector3(-35, 0, z + 8), Vector3(12, 5, 13), Color(0.60, 0.66, 0.70), "Дом")
+		_spawn_model(house_paths[i % house_paths.size()], Vector3(34, 0, z), Vector3(6, 6, 6), float(i % 4) * PI * 0.5)
+		_spawn_model(house_paths[(i + 1) % house_paths.size()], Vector3(-35, 0, z + 8), Vector3(6, 6, 6), float((i + 2) % 4) * PI * 0.5)
+
 	for i in range(42):
 		var x := -105.0 + float((i * 37) % 205)
 		var z := -105.0 + float((i * 53) % 260)
 		if absf(x) < 14.0 or (x > -82.0 and x < -6.0 and absf(z - 10.0) < 9.0) or (x > 0.0 and x < 70.0 and absf(z + 20.0) < 9.0):
 			continue
-		_tree(Vector3(x, 0, z), 0.8 + float(i % 4) * 0.18)
-	_marker(Vector3(0, 0.15, -22), Color(0.15, 0.85, 0.55))
-	_marker(Vector3(0, 0.15, 105), Color(0.25, 0.65, 1.0))
+		_tree(Vector3(x, 0, z), 0.9 + float(i % 4) * 0.12)
+
+	for z in range(-72, 160, 36):
+		_spawn_model("res://assets/world/streetlight.glb", Vector3(-8.5, 0, z), Vector3(2.2, 2.2, 2.2))
+		_spawn_model("res://assets/world/streetlight.glb", Vector3(8.5, 0, z), Vector3(2.2, 2.2, 2.2))
+	_spawn_model("res://assets/world/trash_bin.glb", Vector3(39, 0, -12), Vector3(1.8, 1.8, 1.8))
+	_spawn_model("res://assets/world/bus_stop.glb", Vector3(28, 0, 26), Vector3(2.2, 2.2, 2.2))
+
+	_marker(Vector3(0, 0, -22), Color(0.15, 0.85, 0.55))
+	_marker(Vector3(0, 0, 105), Color(0.25, 0.65, 1.0))
+
+func _spawn_model(model_path: String, pos: Vector3, model_scale: Vector3 = Vector3.ONE, yaw: float = 0.0) -> Node3D:
+	if not ResourceLoader.exists(model_path):
+		push_error("Missing 3D asset: " + model_path + ". Run INSTALL_3D_ASSETS.bat, then reopen the Godot project.")
+		return null
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_error("Could not load 3D asset: " + model_path)
+		return null
+	var instance := packed.instantiate() as Node3D
+	if instance == null:
+		push_error("3D asset root is not Node3D: " + model_path)
+		return null
+	instance.position = pos
+	instance.scale = model_scale
+	instance.rotation.y = yaw
+	add_child(instance)
+	return instance
 
 func _make_vehicle(vehicle_name: String, pos: Vector3, is_truck: bool, _paint: Color) -> CharacterBody3D:
 	var body := CharacterBody3D.new()
 	body.name = vehicle_name
 	body.position = pos
 	add_child(body)
+
 	var collision := CollisionShape3D.new()
 	collision.name = "VehicleCollision"
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(2.46, 2.26, 5.81) if is_truck else Vector3(2.16, 1.49, 4.94)
+	shape.size = Vector3(3.3, 4.0, 5.2) if is_truck else Vector3(2.1, 1.5, 4.8)
 	collision.shape = shape
 	collision.position.y = shape.size.y * 0.5
 	body.add_child(collision)
-	var model_path := "res://assets/vehicles/truck.glb" if is_truck else "res://assets/vehicles/sedan.glb"
-	var packed := load(model_path) as PackedScene
-	if packed == null:
-		push_error("3D model missing: " + model_path + ". Run INSTALL_3D_ASSETS.bat in the repository root.")
+
+	var model_path := "res://assets/vehicles/european_rig.glb" if is_truck else "res://assets/world/car.glb"
+	var visual := _spawn_model(model_path, Vector3.ZERO, Vector3.ONE if is_truck else Vector3(2.8, 2.8, 2.8))
+	if visual == null:
 		return body
-	var visual := packed.instantiate() as Node3D
 	visual.name = "VehicleVisual"
-	visual.rotation.y = PI
-	visual.scale = Vector3(0.82, 0.82, 0.92) if is_truck else Vector3(0.95, 0.95, 0.95)
-	body.add_child(visual)
-	var animator := visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if animator != null and animator.has_animation("wheel-roll"):
-		animator.play("wheel-roll")
-		animator.speed_scale = 0.0
+	visual.reparent(body)
 	if is_truck:
-		truck_animator = animator
+		truck_animator = visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if truck_animator != null:
+			for animation_name in truck_animator.get_animation_list():
+				if animation_name.to_lower().contains("wheel"):
+					truck_animator.play(animation_name)
+					truck_animator.speed_scale = 0.0
+					break
 	else:
-		car_animator = animator
+		car_animator = visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	return body
 
 func _make_trailer() -> CharacterBody3D:
+	# The imported European articulated rig already contains its matching semitrailer.
+	# This invisible helper remains only for the prototype's existing hitch-follow logic.
 	var root := CharacterBody3D.new()
-	root.name = "Independent trailer"
+	root.name = "Trailer physics helper"
 	root.position = truck.global_position + Vector3(0, 0, 8.0)
 	root.collision_layer = 2
 	root.collision_mask = 1
+	root.visible = false
 	add_child(root)
 	var collision := CollisionShape3D.new()
 	collision.name = "TrailerCollision"
@@ -235,18 +278,6 @@ func _make_trailer() -> CharacterBody3D:
 	collision.shape = shape
 	collision.position.y = 1.95
 	root.add_child(collision)
-	var packed := load("res://assets/vehicles/trailer.glb") as PackedScene
-	if packed == null:
-		push_error("3D trailer model missing. Run INSTALL_3D_ASSETS.bat in the repository root.")
-		return root
-	var visual := packed.instantiate() as Node3D
-	visual.name = "TrailerVisual"
-	visual.rotation.y = PI
-	root.add_child(visual)
-	trailer_animator = visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	if trailer_animator != null and trailer_animator.has_animation("wheel-roll"):
-		trailer_animator.play("wheel-roll")
-		trailer_animator.speed_scale = 0.0
 	return root
 
 func _build_camera() -> void:
@@ -341,45 +372,14 @@ func _box(parent: Node, pos: Vector3, size: Vector3, color: Color, node_name: St
 	parent.add_child(instance)
 	return instance
 
-func _building(pos: Vector3, size: Vector3, color: Color, title: String) -> void:
-	var root := StaticBody3D.new()
-	root.position = pos
-	root.name = title
-	add_child(root)
-	var collision := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size + Vector3(0, 0.5, 0)
-	collision.shape = shape
-	collision.position.y = size.y * 0.5
-	root.add_child(collision)
-	_box(root, Vector3(0, size.y * 0.5, 0), size, color, title)
-	_box(root, Vector3(0, size.y + 0.12, 0), Vector3(size.x + 0.8, 0.25, size.z + 0.8), color.darkened(0.35), "Roof")
-	for x in [-size.x * 0.28, size.x * 0.28]:
-		_box(root, Vector3(x, size.y * 0.58, size.z * 0.5 + 0.015), Vector3(2, 1.7, 0.05), Color(0.12, 0.19, 0.23), "Window")
-	_box(root, Vector3(0, 1.15, size.z * 0.5 + 0.04), Vector3(2, 2.3, 0.08), Color(0.22, 0.20, 0.17), "Door")
-
 func _tree(pos: Vector3, scale_value: float) -> void:
-	var root := Node3D.new()
-	root.position = pos
-	root.scale = Vector3.ONE * scale_value
-	add_child(root)
-	var trunk := _cylinder(Color(0.30, 0.20, 0.12), 0.28, 2.2)
-	trunk.position.y = 1.1
-	root.add_child(trunk)
-	var crown := _cone(Color(0.19, 0.34, 0.19), 1.5, 3.0)
-	crown.position.y = 3.0
-	root.add_child(crown)
+	var model_path := "res://assets/nature/pine_tree.glb" if int(round(scale_value * 100.0)) % 2 == 0 else "res://assets/nature/broadleaf_tree.glb"
+	var tree := _spawn_model(model_path, pos, Vector3.ONE * scale_value, float(int(pos.x * 13.0) % 6) * 0.4)
+	if tree != null:
+		tree.name = "Pine tree" if model_path.contains("pine") else "Broadleaf tree"
 
-func _marker(pos: Vector3, color: Color) -> void:
-	var marker := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 1.4
-	mesh.bottom_radius = 1.4
-	mesh.height = 0.12
-	marker.mesh = mesh
-	marker.position = pos
-	marker.material_override = _material(color)
-	add_child(marker)
+func _marker(pos: Vector3, _color: Color) -> void:
+	_spawn_model("res://assets/world/stop_sign.glb", pos, Vector3(1.8, 1.8, 1.8))
 
 func _cylinder(color: Color, radius: float, height: float) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()

@@ -20,14 +20,19 @@ After the first installation, do not download and extract a new ZIP for every up
 
 The updater does not overwrite uncommitted local changes. If Git reports a conflict or refuses the fast-forward, stop and resolve the local changes before updating. Godot's standard `user://` save data is stored outside the project folder.
 
-## 3D vehicle assets
+## 3D assets
 
-Run `INSTALL_3D_ASSETS.bat` once after updating. It downloads three CC0 GLB models into `ROADLIFE/assets/vehicles`: a detailed tractor cab, a dry-van semitrailer and an executive sedan. Close and reopen Godot after installation so the editor imports them. The models are from 3DAssets.dev and are released under CC0 1.0.
+Run `INSTALL_3D_ASSETS.bat` once from the repository root. It installs:
+- A European-style cab-over articulated truck with semitrailer (CC0, Tevy).
+- Textured PBR GLB assets for roads, terrain, houses, warehouse, fuel station, street furniture and a car (CC0, Low Poly City Kit).
+- Pine and broadleaf tree models (CC0, Nature & Countryside pack).
+
+All visible scenery in the current prototype is instantiated from imported GLB models; remaining box shapes are invisible physics colliders only. Close/reopen Godot after installation and wait for asset import to complete.
 
 ## Current prototype
 
-- Small procedural map with a main road, side streets, houses with collision bodies, cargo yard, warehouse and fuel station.
-- Imported CC0 3D tractor, dry-van semitrailer and executive sedan models; primitive vehicle bodies have been removed.
+- Small map assembled from imported PBR road, terrain, building, vegetation and street-prop models.
+- Imported European cab-over articulated rig and imported GLB environment assets.
 - Camera modes: 1 cockpit, 2 rear chase, 3 front view. Tab switches vehicles.
 - W/S throttle and reverse, A/D steering, Space brake, E interact.
 - Basic cargo delivery, money, refuelling and HUD.
