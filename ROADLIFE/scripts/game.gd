@@ -252,7 +252,8 @@ func _make_vehicle(vehicle_name: String, pos: Vector3, is_truck: bool, _paint: C
 	if visual == null:
 		return body
 	visual.name = "VehicleVisual"
-	visual.reparent(body)
+	visual.reparent(body, false)
+	visual.position = Vector3.ZERO
 	var wheel_nodes: Array[Node3D] = []
 	for candidate in visual.find_children("*", "Node3D", true, false):
 		var lower_name := candidate.name.to_lower()
