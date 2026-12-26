@@ -9,3 +9,8 @@
 - Добавлены детали грузовика, седана и задней части прицепа.
 
 Runtime-проверка в Godot 4.x ещё не выполнена.
+
+## Wheel animation
+- Added rolling animation for truck, sedan and trailer wheels.
+- Wheel rotation speed follows each vehicle's longitudinal movement, including reverse.
+- This is a visual animation; suspension and full trailer-joint physics remain future tasks.
