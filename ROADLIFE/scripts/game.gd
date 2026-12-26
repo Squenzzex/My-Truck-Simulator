@@ -20,6 +20,8 @@ var trailer_wheels: Array[MeshInstance3D] = []
 var truck_animator: AnimationPlayer
 var car_animator: AnimationPlayer
 var trailer_animator: AnimationPlayer
+var truck_wheel_nodes: Array[Node3D] = []
+var car_wheel_nodes: Array[Node3D] = []
 
 func _ready() -> void:
 	_build_environment()
@@ -86,10 +88,12 @@ func _drive(vehicle: CharacterBody3D, delta: float, max_speed: float, accelerati
 		vehicle.global_position.y = 0.12
 
 
-func _animate_vehicle_wheels(vehicle: CharacterBody3D, speed: float, _delta: float) -> void:
-	var animator := truck_animator if vehicle == truck else car_animator
-	if is_instance_valid(animator):
-		animator.speed_scale = clampf(absf(speed) / 8.0, 0.0, 3.0) * (-1.0 if speed < 0.0 else 1.0)
+func _animate_vehicle_wheels(vehicle: CharacterBody3D, speed: float, delta: float) -> void:
+	var wheels := truck_wheel_nodes if vehicle == truck else car_wheel_nodes
+	var spin := -speed / 0.55 * delta
+	for wheel in wheels:
+		if is_instance_valid(wheel):
+			wheel.rotate_object_local(Vector3.RIGHT, spin)
 
 func _animate_wheel_set(wheels: Array[MeshInstance3D], speed: float, radius: float, delta: float) -> void:
 	var spin := -speed / maxf(radius, 0.01) * delta
@@ -238,7 +242,7 @@ func _make_vehicle(vehicle_name: String, pos: Vector3, is_truck: bool, _paint: C
 	var collision := CollisionShape3D.new()
 	collision.name = "VehicleCollision"
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(3.3, 4.0, 5.2) if is_truck else Vector3(2.1, 1.5, 4.8)
+	shape.size = Vector3(3.3, 4.0, 16.6) if is_truck else Vector3(2.1, 1.5, 4.8)
 	collision.shape = shape
 	collision.position.y = shape.size.y * 0.5
 	body.add_child(collision)
@@ -249,16 +253,15 @@ func _make_vehicle(vehicle_name: String, pos: Vector3, is_truck: bool, _paint: C
 		return body
 	visual.name = "VehicleVisual"
 	visual.reparent(body)
+	var wheel_nodes: Array[Node3D] = []
+	for candidate in visual.find_children("*", "Node3D", true, false):
+		var lower_name := candidate.name.to_lower()
+		if lower_name.begins_with("wheel") or lower_name.begins_with("trailer_wheel"):
+			wheel_nodes.append(candidate as Node3D)
 	if is_truck:
-		truck_animator = visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		if truck_animator != null:
-			for animation_name in truck_animator.get_animation_list():
-				if animation_name.to_lower().contains("wheel"):
-					truck_animator.play(animation_name)
-					truck_animator.speed_scale = 0.0
-					break
+		truck_wheel_nodes = wheel_nodes
 	else:
-		car_animator = visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		car_wheel_nodes = wheel_nodes
 	return body
 
 func _make_trailer() -> CharacterBody3D:
@@ -373,7 +376,7 @@ func _box(parent: Node, pos: Vector3, size: Vector3, color: Color, node_name: St
 	return instance
 
 func _tree(pos: Vector3, scale_value: float) -> void:
-	var model_path := "res://assets/nature/pine_tree.glb" if int(round(scale_value * 100.0)) % 2 == 0 else "res://assets/nature/broadleaf_tree.glb"
+	var model_path := "res://assets/nature/pine_tree.glb" if int(round((pos.x + pos.z) * 10.0)) % 2 == 0 else "res://assets/nature/broadleaf_tree.glb"
 	var tree := _spawn_model(model_path, pos, Vector3.ONE * scale_value, float(int(pos.x * 13.0) % 6) * 0.4)
 	if tree != null:
 		tree.name = "Pine tree" if model_path.contains("pine") else "Broadleaf tree"
