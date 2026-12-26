@@ -14,6 +14,9 @@ var event_label: Label
 var speed_label: Label
 var status_label: Label
 var money_label: Label
+var truck_wheels: Array[MeshInstance3D] = []
+var car_wheels: Array[MeshInstance3D] = []
+var trailer_wheels: Array[MeshInstance3D] = []
 
 func _ready() -> void:
 	_build_environment()
@@ -75,8 +78,21 @@ func _drive(vehicle: CharacterBody3D, delta: float, max_speed: float, accelerati
 	vehicle.velocity = forward * longitudinal + right * lateral
 	vehicle.velocity.y = 0.0
 	vehicle.move_and_slide()
+	_animate_vehicle_wheels(vehicle, longitudinal, delta)
 	if vehicle.global_position.y < 0.12:
 		vehicle.global_position.y = 0.12
+
+
+func _animate_vehicle_wheels(vehicle: CharacterBody3D, speed: float, delta: float) -> void:
+	var wheels := truck_wheels if vehicle == truck else car_wheels
+	var radius := 0.53 if vehicle == truck else 0.40
+	_animate_wheel_set(wheels, speed, radius, delta)
+
+func _animate_wheel_set(wheels: Array[MeshInstance3D], speed: float, radius: float, delta: float) -> void:
+	var spin := -speed / maxf(radius, 0.01) * delta
+	for wheel in wheels:
+		if is_instance_valid(wheel):
+			wheel.rotate_object_local(Vector3.RIGHT, spin)
 
 func _switch_vehicle() -> void:
 	var use_car := active_vehicle == truck
@@ -121,6 +137,8 @@ func _update_trailer(delta: float) -> void:
 	trailer.velocity += (offset * 5.0 - trailer.velocity * 2.7) * delta
 	trailer.velocity.y = 0.0
 	trailer.move_and_slide()
+	var trailer_speed := trailer.velocity.dot(-trailer.global_basis.z)
+	_animate_wheel_set(trailer_wheels, trailer_speed, 0.45, delta)
 	var to_hitch := hitch - trailer.global_position
 	if to_hitch.length() > 0.2:
 		var yaw := atan2(-to_hitch.x, -to_hitch.z)
@@ -212,11 +230,14 @@ func _make_vehicle(vehicle_name: String, pos: Vector3, is_truck: bool, paint: Co
 			var wheel := _cylinder(Color(0.035, 0.04, 0.045), radius, 0.34 if is_truck else 0.27)
 			wheel.position = Vector3(side * (1.25 if is_truck else 1.02), radius, z)
 			wheel.rotation_degrees.z = 90
+			wheel.name = "Wheel_%s_%s" % [str(z), str(side)]
 			body.add_child(wheel)
+			(truck_wheels if is_truck else car_wheels).append(wheel)
 			var hub := _cylinder(Color(0.58, 0.60, 0.62), radius * 0.48, 0.36 if is_truck else 0.29)
 			hub.position = wheel.position
 			hub.rotation_degrees.z = 90
 			body.add_child(hub)
+			(truck_wheels if is_truck else car_wheels).append(hub)
 	return body
 
 func _make_trailer() -> CharacterBody3D:
@@ -241,6 +262,7 @@ func _make_trailer() -> CharacterBody3D:
 			wheel.position = Vector3(side * 1.30, 0.48, z)
 			wheel.rotation_degrees.z = 90
 			root.add_child(wheel)
+			trailer_wheels.append(wheel)
 	return root
 
 func _build_camera() -> void:
