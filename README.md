@@ -16,9 +16,9 @@ After the first installation, do not download and extract a new ZIP for every up
 
 1. Close the game and Godot Editor.
 2. Run `UPDATE.bat` from the main project folder.
-3. Wait for the updater to finish. It downloads the latest `ROADLIFE` folder from the GitHub main branch and replaces the old project files.
+3. Wait for `git pull --ff-only origin main` to finish. Git downloads only new changes and updates the whole repository without replacing your local project history.
 
-The updater temporarily keeps a backup during replacement and restores it if copying fails. Godot's standard `user://` save data is stored outside the project folder and is not changed.
+The updater does not overwrite uncommitted local changes. If Git reports a conflict or refuses the fast-forward, stop and resolve the local changes before updating. Godot's standard `user://` save data is stored outside the project folder.
 
 ## Current prototype
 
