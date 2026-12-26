@@ -24,7 +24,7 @@ func _ready() -> void:
 	truck = _make_vehicle("Truck", Vector3(0, 0.12, -5), true, Color(0.72, 0.16, 0.12))
 	car = _make_vehicle("Panamera", Vector3(22, 0.12, -5), false, Color(0.10, 0.22, 0.38))
 	car.visible = false
-	(car.get_node("CollisionShape3D") as CollisionShape3D).disabled = true
+	(car.get_node("VehicleCollision") as CollisionShape3D).disabled = true
 	trailer = _make_trailer()
 	active_vehicle = truck
 	_build_camera()
@@ -99,10 +99,10 @@ func _switch_vehicle() -> void:
 	active_vehicle = car if use_car else truck
 	truck.visible = not use_car
 	car.visible = use_car
-	(truck.get_node("CollisionShape3D") as CollisionShape3D).set_deferred("disabled", use_car)
-	(car.get_node("CollisionShape3D") as CollisionShape3D).set_deferred("disabled", not use_car)
+	(truck.get_node("VehicleCollision") as CollisionShape3D).set_deferred("disabled", use_car)
+	(car.get_node("VehicleCollision") as CollisionShape3D).set_deferred("disabled", not use_car)
 	trailer.visible = not use_car
-	(trailer.get_node("CollisionShape3D") as CollisionShape3D).set_deferred("disabled", use_car)
+	(trailer.get_node("TrailerCollision") as CollisionShape3D).set_deferred("disabled", use_car)
 	_show_event("Транспорт: " + ("Panamera" if use_car else "Грузовик с прицепом"))
 
 func _interact() -> void:
@@ -191,6 +191,7 @@ func _make_vehicle(vehicle_name: String, pos: Vector3, is_truck: bool, paint: Co
 	body.position = pos
 	add_child(body)
 	var collision := CollisionShape3D.new()
+	collision.name = "VehicleCollision"
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(2.45, 2.25, 6.2) if is_truck else Vector3(2.15, 1.35, 4.9)
 	collision.shape = shape
@@ -248,6 +249,7 @@ func _make_trailer() -> CharacterBody3D:
 	root.collision_mask = 1
 	add_child(root)
 	var collision := CollisionShape3D.new()
+	collision.name = "TrailerCollision"
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(2.55, 3.5, 9.3)
 	collision.shape = shape
@@ -277,17 +279,17 @@ func _set_camera(mode: int) -> void:
 	_show_event("Камера: " + ["", "САЛОН", "СЗАДИ", "СПЕРЕДИ"][mode])
 
 func _update_camera(delta: float) -> void:
-	var basis := active_vehicle.global_basis
+	var vehicle_basis := active_vehicle.global_basis
 	var target: Vector3
 	var look_at_point := active_vehicle.global_position + Vector3(0, 1.2, 0)
 	if camera_mode == 1:
 		var local_eye := Vector3(-0.48, 1.78, -0.35) if active_vehicle == truck else Vector3(-0.45, 1.22, -0.28)
 		target = active_vehicle.global_transform * local_eye
-		look_at_point = target + (-basis.z) * 18.0
+		look_at_point = target + (-vehicle_basis.z) * 18.0
 	elif camera_mode == 3:
-		target = active_vehicle.global_position + basis * Vector3(0, 2.7, -8.0)
+		target = active_vehicle.global_position + vehicle_basis * Vector3(0, 2.7, -8.0)
 	else:
-		target = active_vehicle.global_position + basis * Vector3(0, 3.8, 9.5)
+		target = active_vehicle.global_position + vehicle_basis * Vector3(0, 3.8, 9.5)
 	var blend := 1.0 - exp(-7.0 * maxf(delta, 0.016))
 	camera.global_position = camera.global_position.lerp(target, blend)
 	camera.look_at(look_at_point, Vector3.UP)
